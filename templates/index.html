@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>CITS — Combined Infrastructure Threat Score System</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0f1117;color:#e0e0e0;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
+  a{color:inherit}
+
+  /* ── HEADER ─────────────────────────────── */
+  .header{
+    display:flex;align-items:center;justify-content:space-between;
+    background:#161b26;border-bottom:1px solid #2a2f40;
+    padding:14px 24px;flex-wrap:wrap;gap:10px
+  }
+  .header-left{display:flex;align-items:center;gap:12px}
+  .pulse-dot{
+    width:12px;height:12px;border-radius:50%;
+    background:#639922;flex-shrink:0;
+    animation:pulse 1.6s ease-in-out infinite
+  }
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(99,153,34,.7)}50%{box-shadow:0 0 0 7px rgba(99,153,34,0)}}
+  .header-title{font-size:1.05rem;font-weight:700;letter-spacing:.5px;color:#f0f0f0}
+  .header-sub{font-size:.75rem;color:#888;margin-top:2px}
+  .window-badge{
+    background:#1e2436;border:1px solid #2a2f40;border-radius:8px;
+    padding:6px 14px;font-size:.85rem;color:#aaa
+  }
+  .window-badge span{color:#f0f0f0;font-weight:700}
+
+  /* ── LAYOUT ─────────────────────────────── */
+  .container{max-width:1280px;margin:0 auto;padding:20px 16px;display:flex;flex-direction:column;gap:18px}
+
+  /* ── CTL BANNER ─────────────────────────── */
+  .ctl-banner{
+    border:2px solid #639922;border-radius:14px;
+    background:#12161f;padding:20px 28px;
+    display:flex;align-items:center;justify-content:space-between;
+    flex-wrap:wrap;gap:16px;
+    transition:border-color .4s
+  }
+  .ctl-left{display:flex;flex-direction:column;gap:6px}
+  .ctl-number{font-size:3.5rem;font-weight:900;line-height:1;transition:color .4s}
+  .ctl-label-text{font-size:1.4rem;font-weight:700;letter-spacing:1px;transition:color .4s}
+  .ctl-desc{font-size:.82rem;color:#888;max-width:340px}
+  .cits-big{
+    font-size:5rem;font-weight:900;letter-spacing:-2px;
+    color:#f0f0f0;text-align:right;transition:color .4s
+  }
+  .cits-label{font-size:.75rem;color:#666;text-align:right;letter-spacing:2px;text-transform:uppercase}
+
+  /* ── METRIC CARDS ────────────────────────── */
+  .metric-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  @media(max-width:760px){.metric-row{grid-template-columns:repeat(2,1fr)}}
+  .metric-card{
+    background:#12161f;border:1px solid #1e2436;border-radius:12px;
+    padding:16px;display:flex;flex-direction:column;gap:10px
+  }
+  .metric-title{font-size:.7rem;letter-spacing:1.5px;text-transform:uppercase;color:#666}
+  .metric-value{font-size:2.1rem;font-weight:800;line-height:1}
+  .metric-bar-bg{background:#1e2436;border-radius:4px;height:5px;overflow:hidden}
+  .metric-bar-fill{height:100%;border-radius:4px;transition:width .5s ease}
+
+  /* ── TWO-COL BOXES ───────────────────────── */
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:760px){.two-col{grid-template-columns:1fr}}
+  .box{background:#12161f;border:1px solid #1e2436;border-radius:12px;padding:18px}
+  .box-title{font-size:.7rem;letter-spacing:2px;text-transform:uppercase;color:#555;margin-bottom:14px}
+
+  /* component bars */
+  .comp-row{margin-bottom:10px}
+  .comp-label{display:flex;justify-content:space-between;font-size:.78rem;color:#aaa;margin-bottom:4px}
+  .comp-bar-bg{background:#1a1e2e;border-radius:4px;height:8px;overflow:hidden}
+  .comp-bar-fill{height:100%;border-radius:4px;transition:width .5s ease}
+
+  /* formula box */
+  .formula{
+    font-family:'Courier New',Courier,monospace;font-size:.82rem;
+    line-height:1.9;color:#bbb;white-space:pre-wrap;word-break:break-all
+  }
+  .formula .hi{color:#f0f0f0;font-weight:700}
+  .formula .dim{color:#555}
+
+  /* ── LOG ─────────────────────────────────── */
+  .log-box{
+    background:#0c0e16;border:1px solid #1a1e2e;border-radius:12px;
+    padding:16px;max-height:220px;overflow-y:auto
+  }
+  .log-entry{
+    font-size:.78rem;font-family:'Courier New',monospace;
+    padding:3px 0;border-bottom:1px solid #12161f
+  }
+  .log-entry.normal{color:#639922}
+  .log-entry.cyber{color:#F0997B}
+  .log-entry.flood{color:#378ADD}
+  .log-entry.cross{color:#E24B4A}
+  .log-entry.emergency{color:#E24B4A;font-weight:700}
+
+  /* ── CONTROLS ───────────────────────────── */
+  .controls{background:#12161f;border:1px solid #1e2436;border-radius:12px;padding:18px}
+  .scenario-group{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .btn-scenario{
+    border:1px solid #2a2f40;background:#1a1e2e;color:#ccc;
+    border-radius:8px;padding:8px 14px;cursor:pointer;font-size:.82rem;
+    transition:all .2s
+  }
+  .btn-scenario:hover{border-color:#444;background:#222}
+  .btn-scenario.active{border-color:#5a8dee;background:#1a2640;color:#7ab3ff}
+
+  .action-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .btn{
+    border:none;border-radius:8px;padding:10px 20px;cursor:pointer;
+    font-size:.85rem;font-weight:600;transition:opacity .2s
+  }
+  .btn:hover{opacity:.85}
+  .btn-run{background:#5a8dee;color:#fff}
+  .btn-auto{background:#639922;color:#fff}
+  .btn-auto.running{background:#c0392b}
+  .btn-reset{background:#2a2f40;color:#ccc}
+  select.speed-sel{
+    background:#1a1e2e;border:1px solid #2a2f40;color:#ccc;
+    border-radius:8px;padding:8px 12px;cursor:pointer;font-size:.82rem
+  }
+
+  /* ── HISTORY TABLE ───────────────────────── */
+  .history-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:.8rem}
+  th{
+    background:#0c0e16;color:#555;text-transform:uppercase;letter-spacing:1px;
+    padding:8px 12px;text-align:left;border-bottom:1px solid #1a1e2e
+  }
+  td{padding:7px 12px;border-bottom:1px solid #12161f;color:#bbb}
+  tr:hover td{background:#12161f}
+  .badge{
+    display:inline-block;border-radius:5px;padding:2px 8px;
+    font-size:.72rem;font-weight:700;color:#fff
+  }
+
+  /* ── SCROLLBAR ───────────────────────────── */
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-track{background:#0c0e16}
+  ::-webkit-scrollbar-thumb{background:#2a2f40;border-radius:3px}
+
+  /* ── STATUS BAR ──────────────────────────── */
+  .statusbar{
+    background:#0c0e16;border-top:1px solid #1a1e2e;
+    padding:8px 24px;font-size:.72rem;color:#555;
+    display:flex;gap:24px;flex-wrap:wrap
+  }
+  .statusbar span{color:#888}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-left">
+    <div class="pulse-dot" id="pulse-dot"></div>
+    <div>
+      <div class="header-title">CITS — Combined Infrastructure Threat Score System</div>
+      <div class="header-sub">Real-time Cyber + Flood Fusion Engine &nbsp;|&nbsp; DATA MODE: <span id="hdr-mode" style="color:#EF9F27">{{ data_mode }}</span></div>
+    </div>
+  </div>
+  <div class="window-badge">Window &nbsp;<span id="hdr-win">0</span></div>
+</div>
+
+<div class="container">
+
+  <!-- CTL BANNER -->
+  <div class="ctl-banner" id="ctl-banner">
+    <div class="ctl-left">
+      <div class="ctl-number" id="ctl-num">0</div>
+      <div class="ctl-label-text" id="ctl-lbl">NORMAL</div>
+      <div class="ctl-desc" id="ctl-desc">System is operating within normal parameters. No significant threats detected.</div>
+    </div>
+    <div>
+      <div class="cits-label">CITS SCORE</div>
+      <div class="cits-big" id="cits-big">0.000</div>
+    </div>
+  </div>
+
+  <!-- METRIC CARDS -->
+  <div class="metric-row">
+    <div class="metric-card">
+      <div class="metric-title">Attack Score</div>
+      <div class="metric-value" id="m-attack" style="color:#F0997B">0.000</div>
+      <div class="metric-bar-bg"><div class="metric-bar-fill" id="b-attack" style="width:0%;background:#F0997B"></div></div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-title">Flood Score</div>
+      <div class="metric-value" id="m-flood" style="color:#378ADD">0.000</div>
+      <div class="metric-bar-bg"><div class="metric-bar-fill" id="b-flood" style="width:0%;background:#378ADD"></div></div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-title">Persistence Factor</div>
+      <div class="metric-value" id="m-pers" style="color:#9F77DD">0.000</div>
+      <div class="metric-bar-bg"><div class="metric-bar-fill" id="b-pers" style="width:0%;background:#9F77DD"></div></div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-title">Attack Confidence</div>
+      <div class="metric-value" id="m-conf" style="color:#EF9F27">0.000</div>
+      <div class="metric-bar-bg"><div class="metric-bar-fill" id="b-conf" style="width:0%;background:#EF9F27"></div></div>
+    </div>
+  </div>
+
+  <!-- BREAKDOWN + FORMULA -->
+  <div class="two-col">
+    <div class="box">
+      <div class="box-title">Component Breakdown</div>
+      <div class="comp-row">
+        <div class="comp-label"><span>Adjusted Cyber</span><span id="lbl-adj-attack">0.0000</span></div>
+        <div class="comp-bar-bg"><div class="comp-bar-fill" id="bar-adj-attack" style="width:0%;background:#F0997B"></div></div>
+      </div>
+      <div class="comp-row">
+        <div class="comp-label"><span>Adjusted Flood</span><span id="lbl-adj-flood">0.0000</span></div>
+        <div class="comp-bar-bg"><div class="comp-bar-fill" id="bar-adj-flood" style="width:0%;background:#378ADD"></div></div>
+      </div>
+      <div class="comp-row">
+        <div class="comp-label"><span>Persistence</span><span id="lbl-pers-raw">0.0000</span></div>
+        <div class="comp-bar-bg"><div class="comp-bar-fill" id="bar-pers-raw" style="width:0%;background:#9F77DD"></div></div>
+      </div>
+      <div class="comp-row" style="margin-top:14px">
+        <div class="comp-label" style="font-weight:700;color:#f0f0f0"><span>Total CITS</span><span id="lbl-cits-total">0.0000</span></div>
+        <div class="comp-bar-bg" style="height:12px"><div class="comp-bar-fill" id="bar-cits-total" style="width:0%;background:#5a8dee"></div></div>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">Live Formula</div>
+      <div class="formula" id="formula-box">CITS = 0.45 × [adj_cyber]  +  0.45 × [adj_flood]  +  0.10 × [persist]
+     = [part1]  +  [part2]  +  [part3]
+     = [CITS]
+
+Uncertainty  = 1 − |flood − 0.5| × 2
+             = [uncertainty]</div>
+    </div>
+  </div>
+
+  <!-- SYSTEM LOG -->
+  <div class="box">
+    <div class="box-title">System Log</div>
+    <div class="log-box" id="log-box">
+      <div class="log-entry normal">[BOOT] CITS initialised — DATA MODE: {{ data_mode }} | Cyber Acc: {{ cyber_acc }} | Flood Acc: {{ flood_acc }}</div>
+    </div>
+  </div>
+
+  <!-- CONTROLS -->
+  <div class="controls">
+    <div class="box-title" style="margin-bottom:10px">Scenario &amp; Control Panel</div>
+    <div class="scenario-group">
+      <button class="btn-scenario active" data-sc="normal">Normal Background</button>
+      <button class="btn-scenario" data-sc="cyber_attack">Network Flood Ping</button>
+      <button class="btn-scenario" data-sc="flood">Flood Rising</button>
+      <button class="btn-scenario" data-sc="cross_threat">Cross Threat</button>
+      <button class="btn-scenario" data-sc="noise">Borderline Noise</button>
+    </div>
+    <div class="action-row">
+      <button class="btn btn-run" id="btn-run">&#9654; Run Window</button>
+      <button class="btn btn-auto" id="btn-auto">&#9654; Start Auto</button>
+      <button class="btn btn-reset" id="btn-reset">&#8635; Reset</button>
+      <select class="speed-sel" id="speed-sel">
+        <option value="1500">Slow (1500ms)</option>
+        <option value="800" selected>Normal (800ms)</option>
+        <option value="300">Fast (300ms)</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- HISTORY TABLE -->
+  <div class="box">
+    <div class="box-title">Window History</div>
+    <div class="history-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Scenario</th>
+            <th>Attack</th>
+            <th>Flood</th>
+            <th>Persist</th>
+            <th>CITS</th>
+            <th>CTL</th>
+          </tr>
+        </thead>
+        <tbody id="hist-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<!-- STATUS BAR -->
+<div class="statusbar">
+  Model: Cyber DT (depth=8) &nbsp;|&nbsp; Flood DT (depth=6) &nbsp;|&nbsp;
+  Cyber Acc: <span>{{ cyber_acc }}</span> &nbsp;|&nbsp;
+  Flood Acc: <span>{{ flood_acc }}</span> &nbsp;|&nbsp;
+  Data Mode: <span>{{ data_mode }}</span>
+</div>
+
+<script>
+// ── State ────────────────────────────────
+let currentScenario = "normal";
+let autoTimer = null;
+let autoRunning = false;
+
+// ── CTL descriptions ─────────────────────
+const CTL_DESC = {
+  0: "System operating within normal parameters. No significant threats detected.",
+  1: "Elevated flood risk detected. Physical infrastructure may be at risk.",
+  2: "Active cyber attack detected. Network and systems are under threat.",
+  3: "Simultaneous cyber and flood threats detected. Cross-domain emergency.",
+  4: "CRITICAL: Combined threat score exceeds emergency threshold. Immediate action required."
+};
+
+// ── Scenario buttons ─────────────────────
+document.querySelectorAll(".btn-scenario").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".btn-scenario").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    currentScenario = btn.dataset.sc;
+  });
+});
+
+// ── Run one window ────────────────────────
+async function runWindow() {
+  try {
+    const res = await fetch("/run_window", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({scenario: currentScenario})
+    });
+    const d = await res.json();
+    updateUI(d);
+  } catch(e) {
+    addLog("ERROR: " + e.message, "cyber");
+  }
+}
+
+// ── Update all UI elements ────────────────
+function updateUI(d) {
+  // Header
+  document.getElementById("hdr-win").textContent = d.window;
+
+  // CTL Banner
+  const banner = document.getElementById("ctl-banner");
+  banner.style.borderColor = d.ctl_color;
+  document.getElementById("ctl-num").textContent = d.ctl;
+  document.getElementById("ctl-num").style.color = d.ctl_color;
+  document.getElementById("ctl-lbl").textContent = d.ctl_label;
+  document.getElementById("ctl-lbl").style.color = d.ctl_color;
+  document.getElementById("ctl-desc").textContent = CTL_DESC[d.ctl] || "";
+  document.getElementById("cits-big").textContent = d.cits.toFixed(4);
+  document.getElementById("cits-big").style.color = d.ctl_color;
+
+  // Metric cards
+  setMetric("attack", d.attack_score);
+  setMetric("flood",  d.flood_score);
+  setMetric("pers",   d.persistence_factor);
+  setMetric("conf",   d.attack_confidence);
+
+  // Component bars
+  setComp("adj-attack", d.adj_attack);
+  setComp("adj-flood",  d.adj_flood);
+  setComp("pers-raw",   d.persistence_factor);
+  setComp("cits-total", d.cits);   // also sets lbl-cits-total via setComp
+
+  // Formula
+  const p1 = (0.45 * d.adj_attack).toFixed(4);
+  const p2 = (0.45 * d.adj_flood).toFixed(4);
+  const p3 = (0.10 * d.persistence_factor).toFixed(4);
+  document.getElementById("formula-box").textContent =
+    `CITS = 0.45 × ${d.adj_attack.toFixed(4)}  +  0.45 × ${d.adj_flood.toFixed(4)}  +  0.10 × ${d.persistence_factor.toFixed(4)}\n` +
+    `     = ${p1}  +  ${p2}  +  ${p3}\n` +
+    `     = ${d.cits.toFixed(4)}\n\n` +
+    `Uncertainty  = 1 − |${d.flood_score.toFixed(4)} − 0.5| × 2\n` +
+    `             = ${d.flood_uncertainty.toFixed(4)}`;
+
+  // Log — use d.scenario (server-confirmed) not currentScenario (may have changed)
+  const scLabel = d.scenario.replace(/_/g," ").toUpperCase();
+  const msg = `[W${d.window}] ${scLabel} | ATK:${d.attack_score.toFixed(3)} FLD:${d.flood_score.toFixed(3)} PERS:${d.persistence_factor.toFixed(3)} CITS:${d.cits.toFixed(3)} → ${d.ctl_label}`;
+  const cls = logClass(d.ctl);
+  addLog(msg, cls);
+
+  // History table
+  prependHistoryRow(d);
+
+  // Pulse dot color
+  document.getElementById("pulse-dot").style.background = d.ctl_color;
+}
+
+function setMetric(id, val) {
+  document.getElementById("m-" + id).textContent = val.toFixed(3);
+  document.getElementById("b-" + id).style.width = (val * 100).toFixed(1) + "%";
+}
+
+function setComp(id, val) {
+  document.getElementById("lbl-" + id).textContent = val.toFixed(4);
+  document.getElementById("bar-" + id).style.width = (val * 100).toFixed(1) + "%";
+}
+
+function logClass(ctl) {
+  if (ctl === 0) return "normal";
+  if (ctl === 1) return "flood";
+  if (ctl === 2) return "cyber";
+  if (ctl === 3) return "cross";
+  return "emergency";
+}
+
+function addLog(msg, cls) {
+  const lb = document.getElementById("log-box");
+  const now = new Date();
+  const ts = now.toTimeString().slice(0,8);
+  const el = document.createElement("div");
+  el.className = "log-entry " + cls;
+  el.textContent = `[${ts}] ${msg}`;
+  lb.insertBefore(el, lb.firstChild);
+  // Keep only 20 entries
+  while (lb.children.length > 20) lb.removeChild(lb.lastChild);
+}
+
+function prependHistoryRow(d) {
+  const tb = document.getElementById("hist-body");
+  const scName = d.scenario.replace(/_/g," ");
+  const row = document.createElement("tr");
+  row.innerHTML = `
+    <td>${d.window}</td>
+    <td>${scName}</td>
+    <td style="color:#F0997B">${d.attack_score.toFixed(3)}</td>
+    <td style="color:#378ADD">${d.flood_score.toFixed(3)}</td>
+    <td style="color:#9F77DD">${d.persistence_factor.toFixed(3)}</td>
+    <td style="color:#5a8dee;font-weight:700">${d.cits.toFixed(3)}</td>
+    <td><span class="badge" style="background:${d.ctl_color}">${d.ctl_label}</span></td>
+  `;
+  tb.insertBefore(row, tb.firstChild);
+  // Keep only 20 rows
+  while (tb.children.length > 20) tb.removeChild(tb.lastChild);
+}
+
+// ── Auto mode ────────────────────────────
+document.getElementById("btn-run").addEventListener("click", runWindow);
+
+document.getElementById("btn-auto").addEventListener("click", () => {
+  if (autoRunning) {
+    clearInterval(autoTimer);
+    autoRunning = false;
+    document.getElementById("btn-auto").textContent = "▶ Start Auto";
+    document.getElementById("btn-auto").classList.remove("running");
+  } else {
+    const ms = parseInt(document.getElementById("speed-sel").value, 10);
+    autoTimer = setInterval(runWindow, ms);
+    autoRunning = true;
+    document.getElementById("btn-auto").textContent = "◼ Stop Auto";
+    document.getElementById("btn-auto").classList.add("running");
+    runWindow();
+  }
+});
+
+document.getElementById("speed-sel").addEventListener("change", () => {
+  if (autoRunning) {
+    clearInterval(autoTimer);
+    const ms = parseInt(document.getElementById("speed-sel").value, 10);
+    autoTimer = setInterval(runWindow, ms);
+  }
+});
+
+document.getElementById("btn-reset").addEventListener("click", async () => {
+  if (autoRunning) {
+    clearInterval(autoTimer);
+    autoRunning = false;
+    document.getElementById("btn-auto").textContent = "▶ Start Auto";
+    document.getElementById("btn-auto").classList.remove("running");
+  }
+  await fetch("/reset", {method:"POST"});
+  document.getElementById("hist-body").innerHTML = "";
+  document.getElementById("log-box").innerHTML =
+    '<div class="log-entry normal">[RESET] System cleared — all counters reset to zero.</div>';
+  document.getElementById("hdr-win").textContent = "0";
+  // Reset banner
+  const banner = document.getElementById("ctl-banner");
+  banner.style.borderColor = "#639922";
+  document.getElementById("ctl-num").textContent = "0";
+  document.getElementById("ctl-num").style.color = "#639922";
+  document.getElementById("ctl-lbl").textContent = "NORMAL";
+  document.getElementById("ctl-lbl").style.color = "#639922";
+  document.getElementById("ctl-desc").textContent = "System operating within normal parameters. No significant threats detected.";
+  document.getElementById("cits-big").textContent = "0.0000";
+  document.getElementById("cits-big").style.color = "#f0f0f0";
+  document.getElementById("pulse-dot").style.background = "#639922";
+  ["attack","flood","pers","conf"].forEach(id => {
+    document.getElementById("m-"+id).textContent = "0.000";
+    document.getElementById("b-"+id).style.width = "0%";
+  });
+  ["adj-attack","adj-flood","pers-raw"].forEach(id => {
+    document.getElementById("lbl-"+id).textContent = "0.0000";
+    document.getElementById("bar-"+id).style.width = "0%";
+  });
+  document.getElementById("lbl-cits-total").textContent = "0.0000";
+  document.getElementById("bar-cits-total").style.width = "0%";
+  document.getElementById("formula-box").textContent =
+    "CITS = 0.45 × [adj_cyber]  +  0.45 × [adj_flood]  +  0.10 × [persist]\n" +
+    "     = [part1]  +  [part2]  +  [part3]\n" +
+    "     = [CITS]\n\n" +
+    "Uncertainty  = 1 − |flood − 0.5| × 2\n" +
+    "             = [uncertainty]";
+});
+</script>
+</body>
+</html>

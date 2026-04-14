@@ -1,0 +1,28 @@
+# Large dataset files — download separately (see README.txt)
+iot23_data.csv
+iot23_data.csv.csv
+
+# Server log artefacts
+startup.log
+startup_err.log
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Virtual environments
+venv/
+env/
+.venv/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Claude Code editor config
+.claude/
